@@ -1,0 +1,18 @@
+{
+  "name": "spicetify-custom-background-lite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local wallpapers, glass panels and interface customization for Spotify desktop via Spicetify.",
+  "repository": "github:stepashilochvostov467/spicetify-custom-background-lite",
+  "homepage": "https://github.com/stepashilochvostov467/spicetify-custom-background-lite#readme",
+  "bugs": "https://github.com/stepashilochvostov467/spicetify-custom-background-lite/issues",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node tests/test-analysis.cjs && node tests/test-v3.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.55.0",
+    "terser": "5.44.1"
+  },
+  "license": "MIT"
+}

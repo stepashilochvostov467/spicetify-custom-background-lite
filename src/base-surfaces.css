@@ -1,9 +1,6 @@
 
             body { isolation: isolate; background: #121212 !important; }
             * {
-                --cinema-mode-bg-color-from: transparent !important;
-                --cinema-mode-bg-color-to: transparent !important;
-                --lyrics-color-background: transparent !important;
                 --card-color: transparent !important;
                 --card-color-cover: transparent !important;
                 --background-noise: transparent !important;
@@ -17,21 +14,13 @@
             .main-yourLibraryX-libraryContainer, .main-yourLibraryX-background,
             .Root__nav-bar, #main,
             .main-topBar-background, .main-topBar-overlay,
-            .Root__now-playing-bar,
             #global-nav-bar, .Root__globalNav,
-            .Root__right-sidebar,
             .gpBiAnJHb1gq46qV,
             .pk9BAVtyZVEnbPof,
             .main-entityHeader-background,
             .main-entityHeader-backgroundColor,
             .main-entityHeader-overlay,
-            .main-actionBarBackground,
-            .main-trackList-trackListHeaderStuck,
-            .main-trackList-trackListHeader,
-            .main-nowPlayingView-container,
-            .main-nowPlayingView-mainContainer,
-            .ZWDHceKsZZA3lvFT,
-            .YZ3y8n8ToUt_xDKt {
+            .main-actionBarBackground {
                 background-color: transparent !important;
                 background: transparent !important;
                 background-image: none !important;
@@ -51,13 +40,6 @@
             }
             .x-categoryTab-CategoryTab:hover, .x-filterBox-filter:hover {
                 background-color: rgba(255, 255, 255, 0.15) !important;
-            }
-            .main-nowPlayingBar-container {
-                background-color: rgba(10, 10, 10, ${playerOp}) !important;
-                background: rgba(10, 10, 10, ${playerOp}) !important;
-                backdrop-filter: none !important;
-                border: none !important;
-                border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
             }
             .main-card-cardContainer,
             .main-card-card,
@@ -82,15 +64,6 @@
                 background-color: rgba(45, 45, 45, calc(${cardOp} + 0.2)) !important;
                 background: rgba(45, 45, 45, calc(${cardOp} + 0.2)) !important;
             }
-            .zPBFT1LAMAuacsb6,
-            .main-nowPlayingView-queueItem .e-10451-legacy-list-row,
-            .main-nowPlayingView-credits .e-10451-legacy-list-row {
-                background-color: rgba(20, 20, 20, ${cardOp}) !important;
-                background: rgba(20, 20, 20, ${cardOp}) !important;
-                backdrop-filter: none !important;
-                border: none !important;
-                border-radius: 8px !important;
-            }
             .e-10451-card__button,
             .e-10451-card__on-click,
             .main-cardImage-imageWrapper,
@@ -105,34 +78,6 @@
                 box-shadow: none !important;
                 border: none !important;
             }
-            .NowPlayingView,
-            .main-nowPlayingView-section,
-            #lyrics-cinema,
-            .Root__lyrics-cinema,
-            .BrE1JdiaGL4XscBh,
-            .JacI9L8XJSIjX3Gp,
-            .NUo3jiNfWtYtagMn,
-            .lusRYvjXWncP_Aqb,
-            .lyrics-lyricsContainer-LyricsContainer,
-            .lyrics-lyricsContainer-ProviderView,
-            .main-nowPlayingView-content {
-                background-color: transparent !important;
-                border: none !important;
-                box-shadow: none !important;
-            }
-            .main-nowPlayingView-aboutArtist .P1a_MNB6ZEIu50sz,
-            .main-nowPlayingView-aboutArtist [style*="background-image"],
-            .lyrics-lyrics-background,
-            .TLo_mZ7hWAaT3fsA,
-            .KBRwz1uoWl0AAEsT,
-            .g5l1TSALoQMUlKhS,
-            .T0IQrE6mvz4Fs7rc,
-            .lyrics-lyricsContainer-LyricsBackground {
-                display: none !important;
-                opacity: 0 !important;
-                background: transparent !important;
-                background-image: none !important;
-            }
             body::before {
                 content: "" !important;
                 position: fixed !important;
@@ -144,9 +89,7 @@
             /* Panel wrappers in Spotify 1.3.6; keep artwork and controls intact. */
             .Root__main-view,
             .Root__nav-bar,
-            .Root__now-playing-bar,
             .yQCyOSVcMCen_NJKPHB6,
-            .XvuTwlgQRqJ5NnVLN9ZH,
             .main-yourLibraryX-library,
             .main-yourLibraryX-libraryRootlist,
             .main-yourLibraryX-libraryRootlistContents,
@@ -186,15 +129,6 @@
                 --background-base-70: transparent !important;
                 --background-noise: none !important;
             }
-            .main-nowPlayingBar-nowPlayingBar,
-            [data-testid="now-playing-bar"] {
-                background: rgba(10, 10, 10, ${playerOp}) !important;
-                box-shadow: none !important;
-            }
-            /* Avoid stacking two translucent backgrounds on the player. */
-            [data-testid="now-playing-bar"] .main-nowPlayingBar-container {
-                background: transparent !important;
-            }
             /* Playlist / artist surfaces and their scroll-dependent layers. */
             .playlist-playlist-playlistContent,
             .fmJtSKRbaIwuGI4eOWBt,
@@ -219,8 +153,6 @@
             .main-topBar-mixingBackground::after,
             .playlist-playlist-mixingBackground,
             .playlist-playlist-mixingBackground::after,
-            .main-trackList-trackListHeader,
-            .main-trackList-trackListHeaderStuck,
             .SdObJk3_bmCg1nV_PTUU.tnEtMe827oywEa8TgLqg,
             .IfBZ5VdI_2nwDMl4H6Yh,
             .QwcIb5mGvbu4qb3_cnAQ,

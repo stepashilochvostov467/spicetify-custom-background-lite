@@ -115,7 +115,7 @@
             const media=this.media;
             if(media?.tagName!=='VIDEO')return;
             media.muted=true;
-            if(document.hidden||this.reduced.matches){if(!media.paused)media.pause();return;}
+            if(document.hidden||this.wallActive||this.reduced.matches){if(!media.paused)media.pause();return;}
             if(!media.paused||this.backgroundPlaybackVideo===media)return;
             this.backgroundPlaybackVideo=media;
             media.play().catch(()=>{}).finally(()=>{if(this.backgroundPlaybackVideo===media)this.backgroundPlaybackVideo=null;});

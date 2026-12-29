@@ -11,8 +11,12 @@
     "test": "node tests/test-analysis.cjs && node tests/test-v3.cjs"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "hangul-romanization": "^1.0.1",
+    "kuromoji": "^0.1.2",
     "playwright": "^1.55.0",
-    "terser": "5.44.1"
+    "terser": "5.44.1",
+    "wanakana": "^5.3.1"
   },
   "license": "MIT"
 }

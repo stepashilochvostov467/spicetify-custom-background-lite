@@ -24,6 +24,3 @@ html body #main .rrn0EjHTu7eCxn9G0Rrc.iPo4a2lbrsxW9Iedav3h {
     backdrop-filter: blur(20px) !important;
     -webkit-backdrop-filter: blur(20px) !important;
 }
-html body #main [data-cbp-clipped] {
-    clip-path: inset(var(--cbp-clip-top) 0 0 0) !important;
-}

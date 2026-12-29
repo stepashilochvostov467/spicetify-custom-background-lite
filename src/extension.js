@@ -34,6 +34,13 @@
         if (/^#[0-9a-f]{6}$/i.test(value.color || "")) s.color = value.color;
         const mode=['standard','custom','auto'].includes(value.colorMode)?value.colorMode:(s.readable||s.accent?'auto':s.custom?'custom':'standard');
         s.colorMode=mode;s.readable=mode==='auto';s.custom=mode==='custom';s.accent=false;
+        if (typeof value.lyricsPanelStyle !== 'boolean') {
+            const effects = [value.lyricsGlow, value.lyricsGlass, value.lyricsGradient];
+            s.lyricsPanelStyle = effects.some(enabled => enabled !== false);
+        }
+        if (value.lyricsTranslationEngine === 'mymemory') s.lyricsTranslationEngine = 'mymemory';
+        if (value.lyricsMediaPriority === 'cover') s.lyricsMediaPriority = 'cover';
+        if (['above', 'below', 'overlay'].includes(value.lyricsLayout)) s.lyricsLayout = value.lyricsLayout;
         return s;
     }
     const storage = {
@@ -172,7 +179,7 @@
         return {text:hex(text),accent,minDim:hi};
     }
 
-    function baseStyles(bgOp, cardOp, playerOp) {
+    function baseStyles(bgOp, cardOp) {
         return `__BASE_STYLES__`;
     }
 
@@ -225,8 +232,8 @@
             const effectiveDim = automatic ? Math.max(s.dim, this.sample?.minDim ?? (videoBackground ? .56 : 0)) : s.dim;
             let css='';
             if(this.image){
-                const baseKey=[effectiveDim,s.cards,s.playerDim].join(':');
-                if(baseKey!==this.baseKey){this.baseKey=baseKey;this.baseCSS=baseStyles(effectiveDim,s.cards,s.playerDim);}
+                const baseKey=[effectiveDim,s.cards].join(':');
+                if(baseKey!==this.baseKey){this.baseKey=baseKey;this.baseCSS=baseStyles(effectiveDim,s.cards);}
                 const glassKey=[s.centerDim,s.centerBlur,s.playerDim,s.playerBlur].join(':');
                 if(glassKey!==this.glassKey){this.glassKey=glassKey;this.cachedGlassCSS=this.glassCSS(s);}
                 css=this.baseCSS+this.cachedGlassCSS;
@@ -251,16 +258,15 @@
             this.effectColor = color;
             if(this.uiColor!==color){this.uiColor=color;this.menu.style.setProperty("--cbp-ui-ink",color);}
 
-            this.syncStickyClipping();
         },
         glassCSS(s) {
             const panel = (selectors, dim, blur) => `${selectors}{background:rgba(10,12,18,${dim})!important;backdrop-filter:blur(${blur}px)!important;-webkit-backdrop-filter:blur(${blur}px)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)!important;}`;
             return panel(".Root__nav-bar,.yQCyOSVcMCen_NJKPHB6,.Root__main-view,.R1kU6b2KxZc8FWfbYf3m", s.centerDim, s.centerBlur)
                 + panel(".Root__now-playing-bar,.XvuTwlgQRqJ5NnVLN9ZH", s.playerDim, s.playerBlur)
-                + `[data-testid="now-playing-bar"],.main-nowPlayingBar-container,.main-nowPlayingBar-nowPlayingBar{background:transparent!important;backdrop-filter:none!important;}`;
+                + `[data-testid="now-playing-bar"],.main-nowPlayingBar-container,.main-nowPlayingBar-nowPlayingBar{background:transparent!important;}`;
         },
         textCSS(color, enabled, transparentControls) {
-            const surfaces='#global-nav-bar,.Root__globalNav,.main-topBar-container,.main-globalNav-historyButtons,.Root__now-playing-bar,.XvuTwlgQRqJ5NnVLN9ZH,[data-testid="now-playing-bar"],.player-controls__buttons,.main-nowPlayingBar-right';
+            const surfaces='#global-nav-bar,.Root__globalNav,.main-topBar-container,.main-globalNav-historyButtons';
             const icons='#main :is('+surfaces+') :is(button,[role="button"],a):has(svg):not(:has(img,picture)):not([data-testid="control-button-playpause"]):not([data-testid="play-button"])';
             const clearControls=transparentControls?icons+'{background:none!important;box-shadow:none!important;border-color:transparent!important;}'+icons+'::before,'+icons+'::after{background:none!important;box-shadow:none!important;}'+
                 '#main :is(#global-nav-bar,.Root__globalNav,.main-topBar-container) :is([role="search"],.main-globalNav-searchInputContainer,.main-globalNav-searchContainer,.main-topBar-searchBar,.main-topBar-searchBarContainer){background:transparent!important;box-shadow:none!important;}':'';
@@ -268,25 +274,27 @@
             // Match control icons to the chosen text ink; artwork and our dialogs remain untouched.
             const light=luminance(color.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)))>.25;
             const halo=light?'#000b':'#ffffffe0';
-            return clearControls+`#main{--cbp-text:${color};--cbp-control-halo:${halo};--text-base:${color}!important;--text-subdued:${color}!important;--essential-base:${color}!important;}
-                #main :is(button,[role="button"],input){color:var(--cbp-text)!important;--text-base:${color}!important;--text-subdued:${color}!important;--essential-base:${color}!important;--essential-subdued:${color}!important;}
+            return clearControls+`#global-nav-bar,.Root__globalNav,.main-topBar-container,.Root__nav-bar,.yQCyOSVcMCen_NJKPHB6,.Root__main-view,.R1kU6b2KxZc8FWfbYf3m{--cbp-text:${color};--cbp-control-halo:${halo};--text-base:${color}!important;--text-subdued:${color}!important;--essential-base:${color}!important;}
+                #main :is(#global-nav-bar,.Root__globalNav,.Root__nav-bar) :is(button,[role="button"],input){color:var(--cbp-text)!important;--text-base:${color}!important;--text-subdued:${color}!important;--essential-base:${color}!important;--essential-subdued:${color}!important;}
                 #main :is(#global-nav-bar,.Root__globalNav,.main-topBar-container) svg{color:var(--cbp-text)!important;filter:drop-shadow(0 0 2px var(--cbp-control-halo));}
                 #main :is(#global-nav-bar,.Root__globalNav) input::placeholder{color:var(--cbp-text)!important;opacity:.85;}
-                #main :is(button,[role="button"],a) span:has(svg){color:inherit!important;}
-                #main :is(button,[role="button"],a) svg{color:inherit!important;filter:drop-shadow(0 0 2px var(--cbp-control-halo));}
-                #main :is(button,[role="button"],a) svg:not([fill="none"]),#main :is(button,[role="button"],a) svg [fill]:not([fill="none"]){fill:currentColor!important;}
-                #main :is(button,[role="button"],a) svg [stroke]:not([stroke="none"]){stroke:currentColor!important;}
-                #main :is(button,[role="button"],a):focus-visible{outline:2px solid var(--cbp-text)!important;outline-offset:3px;}
-                #main :is(.Root__nav-bar,.yQCyOSVcMCen_NJKPHB6,.Root__main-view,.R1kU6b2KxZc8FWfbYf3m,.Root__right-sidebar,.s8fIIxwITjOk1aFOxhPv,.Root__now-playing-bar,.XvuTwlgQRqJ5NnVLN9ZH) :is([data-encore-id="text"],h1,h2,h3,h4,p,a,[role="gridcell"]){color:var(--cbp-text)!important;text-shadow:0 1px 4px #000c!important;}
-                #main :is(.Root__nav-bar,.yQCyOSVcMCen_NJKPHB6,.Root__main-view,.R1kU6b2KxZc8FWfbYf3m,.Root__right-sidebar,.s8fIIxwITjOk1aFOxhPv,.Root__now-playing-bar,.XvuTwlgQRqJ5NnVLN9ZH){--text-base:${color}!important;--text-subdued:${color}!important;}
-                #main .main-trackList-rowTitle{color:${color}!important;text-shadow:0 1px 4px #000c!important;}`;
+                #main :is(#global-nav-bar,.Root__globalNav,.Root__nav-bar) :is(button,[role="button"],a) span:has(svg){color:inherit!important;}
+                #main :is(#global-nav-bar,.Root__globalNav,.Root__nav-bar) :is(button,[role="button"],a) svg{color:inherit!important;filter:drop-shadow(0 0 2px var(--cbp-control-halo));}
+                #main :is(#global-nav-bar,.Root__globalNav,.Root__nav-bar) :is(button,[role="button"],a) svg:not([fill="none"]),#main :is(#global-nav-bar,.Root__globalNav,.Root__nav-bar) :is(button,[role="button"],a) svg [fill]:not([fill="none"]){fill:currentColor!important;}
+                #main :is(#global-nav-bar,.Root__globalNav,.Root__nav-bar) :is(button,[role="button"],a) svg [stroke]:not([stroke="none"]){stroke:currentColor!important;}
+                #main :is(#global-nav-bar,.Root__globalNav,.Root__nav-bar) :is(button,[role="button"],a):focus-visible{outline:2px solid var(--cbp-text)!important;outline-offset:3px;}
+                #main :is(.Root__nav-bar,.yQCyOSVcMCen_NJKPHB6,.Root__main-view,.R1kU6b2KxZc8FWfbYf3m) :is([data-encore-id="text"],h1,h2,h3,h4,p,a,[role="gridcell"]){color:var(--cbp-text)!important;text-shadow:0 1px 4px #000c!important;}
+                #main :is(.Root__nav-bar,.yQCyOSVcMCen_NJKPHB6,.Root__main-view,.R1kU6b2KxZc8FWfbYf3m){--text-base:${color}!important;--text-subdued:${color}!important;}
+                `;
         },
         buildUI() {
             this.menu = document.createElement("section"); this.menu.id = "cbp-settings-menu";
             this.menu.hidden = true; this.menu.setAttribute("role", "dialog"); this.menu.setAttribute("aria-modal", "true"); this.menu.setAttribute("aria-labelledby", "cbp-heading");
             this.menu.innerHTML = `
-                <header><div><small>CUSTOM BACKGROUND NATIVE · 1.5.0</small><h2 id="cbp-heading">Твоё оформление</h2></div><button data-action="close" aria-label="Закрыть настройки">✕</button></header>
-                <details><summary>Фон и положение</summary>
+                <header><div><small>CUSTOM BACKGROUND LITE · 1.0.0</small><h2 id="cbp-heading">Твоё оформление</h2></div><button data-action="close" aria-label="Закрыть настройки">✕</button></header>
+                <details><summary>Фон Spotify</summary>
+                    ${this.toggle("canvasWallpaper", "Canvas на фоне всего Spotify")}
+                    ${this.toggle("trackTheme", "Цвет интерфейса под трек")}
                     ${this.toggle("backgroundAutoload", "Загружать статичную картинку при запуске Spotify")}
                     <button type="button" data-action="toggle-background"></button>
                     <label class="cbp-upload">Выбрать картинку, GIF или видео<input id="cbp-image-upload" type="file" accept="image/*,video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.ogv,.ogg,.mpg,.mpeg,.ts,.wmv,.3gp,.flv"></label>
@@ -370,27 +378,6 @@
         registerButtons() {
             this.settingsButton = new Spicetify.Topbar.Button("Оформление · Alt+B", "edit", () => this.showMenu(), false, true);
         },
-        syncStickyClipping() {
-            let root=this.stickyRoot,viewport=this.stickyViewport;
-            if(!root?.isConnected)root=this.stickyRoot=document.querySelector('.R1kU6b2KxZc8FWfbYf3m,.Root__main-view');
-            if(!root)return;
-            if(!viewport?.isConnected||!root.contains(viewport))viewport=this.stickyViewport=([...root.querySelectorAll('[data-overlayscrollbars-viewport],.os-viewport,.main-view-container__scroll-node')].find(el=>el.scrollTop>0)||root.querySelector('[data-overlayscrollbars-viewport],.os-viewport,.main-view-container__scroll-node'));
-            if(!viewport)return;
-            const clipped=this.clippedElements||=new Set();
-            if(!this.image||viewport.scrollTop<=1){for(const el of clipped){el.removeAttribute('data-cbp-clipped');el.style.removeProperty('--cbp-clip-top');}clipped.clear();return;}
-            for(const el of clipped)if(!el.isConnected)clipped.delete(el);
-            const topbar=root.querySelector('.main-topBar-container'),edge=topbar?.getBoundingClientRect().bottom||viewport.getBoundingClientRect().top;
-            const header=root.querySelector('.rrn0EjHTu7eCxn9G0Rrc.iPo4a2lbrsxW9Iedav3h'),headerRect=header?.getBoundingClientRect();
-            const rowsEdge=headerRect&&headerRect.top<=edge+2?Math.max(edge,headerRect.bottom):edge,updates=[];
-            // Read geometry first; interleaving writes with the next row's measurement forces layout.
-            for(const el of viewport.querySelectorAll('[role="row"],.Shelf,h2,h3')){
-                if(el.querySelector('[role="columnheader"]')||el.closest('.main-topBar-container'))continue;
-                const rect=el.getBoundingClientRect(),cutoff=el.getAttribute('role')==='row'?rowsEdge:edge,clip=clamp(cutoff-rect.top,0,rect.height);
-                if(clip>0){const value=clip.toFixed(1)+'px';if(!clipped.has(el)||el.style.getPropertyValue('--cbp-clip-top')!==value)updates.push([el,value]);}
-                else if(clipped.has(el))updates.push([el,null]);
-            }
-            for(const [el,value] of updates){if(value!==null){el.setAttribute('data-cbp-clipped','');el.style.setProperty('--cbp-clip-top',value);clipped.add(el);}else{el.removeAttribute('data-cbp-clipped');el.style.removeProperty('--cbp-clip-top');clipped.delete(el);}}
-        },
         bind() {
             let frame;
             const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => this.render()); };
@@ -399,6 +386,9 @@
                 if (key) {
                     const value = el.type === "checkbox" ? el.checked : (el.tagName === "SELECT" || el.type === "color") ? el.value : Number(el.value) / (["dim", "cards", "centerDim", "playerDim"].includes(key) ? 100 : 1);
                     this.settings = normalize({ ...this.settings, [key]: value });
+                    if (key === 'lyricsOnlyTranslation' && value) {
+                        this.settings.lyricsTranslation = true;
+                    }
                     this.syncUI(key); this.save();
                     schedule();
                 }
@@ -472,27 +462,17 @@
                     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
                 }
                 if (e.repeat || e.ctrlKey || e.metaKey) return;
-                const shortcut = ({ KeyB: "settings", KeyP: "transfer" })[e.code]
-                    || ({ b: "settings", "и": "settings", p: "transfer", "з": "transfer" })[(e.key || "").toLowerCase()];
+                const shortcut = ({ KeyB: "settings", KeyP: "transfer", KeyV: "lyrics" })[e.code]
+                    || ({ b: "settings", "и": "settings", p: "transfer", "з": "transfer", v: "lyrics", "м": "lyrics" })[(e.key || "").toLowerCase()];
                 if (e.altKey && shortcut) {
                     e.preventDefault(); e.stopImmediatePropagation();
                     if (shortcut === "settings") this.showMenu();
                     if (shortcut === "transfer") this.showTransfer();
+                    if (shortcut === "lyrics") this.toggleLyricsPanel();
                 }
             }, true);
             let resize;
             window.addEventListener("resize", () => { clearTimeout(resize); resize = setTimeout(() => this.render(), 180); });
-            let clipFrame;
-            const clipSoon = () => {
-                if(clipFrame||!this.image&&!this.clippedElements?.size)return;
-                clipFrame=requestAnimationFrame(()=>{
-                    clipFrame=0;
-                    this.syncStickyClipping();
-                });
-            };
-            document.addEventListener('scroll', e => { if(e.target.matches?.('.main-view-container__scroll-node,[data-overlayscrollbars-viewport],.os-viewport')){this.stickyViewport=e.target;clipSoon();} }, true);
-            const content = document.querySelector('.R1kU6b2KxZc8FWfbYf3m,.Root__main-view');
-            if (content) { this.clipObserver = new MutationObserver(()=>{clipSoon();this.scheduleHomeScan?.();}); this.clipObserver.observe(content, { childList: true, subtree: true }); }
         },
         report(error) { console.error("[CBP]", error); this.notify(error?.message || "Не удалось сохранить изменение", true); },
         queueImage(data, token, settings) {

@@ -1,9 +1,8 @@
     const STUDIO_DEFAULTS = {
-        hidePodcasts:false, hideRecommendations:false, hideSidebar:false, hideStore:false,
-        coverRadius:8, coverScale:100, rowHeight:56, fontSize:14
+        hidePodcasts:false, hideRecommendations:false, hideStore:false
     };
     Object.assign(DEFAULT_EXTRA, STUDIO_DEFAULTS);
-    Object.assign(LIMITS,{coverRadius:[0,40],coverScale:[70,130],rowHeight:[40,88],fontSize:[12,20]});
+    const homeViewSelector = '.Root__main-view,.R1kU6b2KxZc8FWfbYf3m,[data-testid="home-page"]';
     const originalBuildUI=APP.buildUI, originalRender=APP.render, originalInit=APP.init;
     Object.assign(APP, {
         scanHomeShelves() {
@@ -11,18 +10,17 @@
             this.scanHomeFilters();
             if(!this.settings.hidePodcasts&&!this.settings.hideRecommendations){for(const el of document.querySelectorAll('[data-cbp-hide-section]'))el.removeAttribute('data-cbp-hide-section');return;}
             for(const el of document.querySelectorAll('[data-testid="home-page"] :is(section,.Shelf)')) {
-                if(el.querySelector('section,.Shelf'))continue;
-                const title=el.querySelector('h2,h3')?.textContent||'';
+                if(!el.hasAttribute('data-shelf') && el.querySelector('section,.Shelf'))continue;
+                const title=[el.getAttribute('aria-label'),el.querySelector('h2,h3')?.textContent].filter(Boolean).join(' ').trim();
                 const podcast=!!el.querySelector('a[href^="/show/"],a[href^="/episode/"],a[href^="/audiobook/"],a[href^="/book/"],a[href^="/chapter/"]');
-                const recommended=/рекоменд|специально для тебя|тебе может понравиться|сделано для тебя|recommended|made for you|suggested for you|you might like/i.test(title);
+                const recommended=/рекоменд|^только для тебя(?:,|$)|^похоже на:|^по мотивам твоих недавних действий|^слушаем дальше\?|^because you|^more like |специально для тебя|тебе может понравиться|сделано для тебя|recommended|made for you|suggested for you|you might like/i.test(title);
                 el.toggleAttribute('data-cbp-hide-section',(this.settings.hidePodcasts&&podcast)||(this.settings.hideRecommendations&&recommended));
             }
         },
         scanHomeFilters() {
-            const root=document.querySelector('.Root__main-view,.R1kU6b2KxZc8FWfbYf3m')||document.querySelector('[data-testid="home-page"]');
-            if(!root)return;
+            const root=document.querySelector(homeViewSelector);
             const hidden=this.hiddenHomeChips||=new Set(),next=new Set();
-            if(!this.settings.hidePodcasts){for(const el of hidden)el.removeAttribute('data-cbp-hide-chip');hidden.clear();return;}
+            if(!root||!this.settings.hidePodcasts){for(const el of hidden)el.removeAttribute('data-cbp-hide-chip');hidden.clear();return;}
             const label=el=>(el.getAttribute('aria-label')||el.textContent||'').trim().toLocaleLowerCase();
             const controls=[...root.querySelectorAll('button,[role="tab"],[role="checkbox"],a[href]')];
             for(const button of controls){
@@ -40,21 +38,39 @@
             for(const el of hidden)if(!next.has(el))el.removeAttribute('data-cbp-hide-chip');
             this.hiddenHomeChips=next;
         },
-        scheduleHomeScan() {
-            if(!this.settings?.hidePodcasts&&!this.settings?.hideRecommendations)return;
-            clearTimeout(this.homeScanTimer);this.homeScanTimer=setTimeout(()=>this.scanHomeShelves(),120);
+        watchHome() {
+            this.homeObserver?.disconnect();
+            cancelAnimationFrame(this.homeScanFrame);
+            this.homeScanFrame = 0;
+            const enabled = this.settings.hidePodcasts || this.settings.hideRecommendations;
+            if (enabled) {
+                // Spotify can mount or replace the entire main view after extension startup.
+                let view = document.querySelector(homeViewSelector);
+                this.homeObserver = new MutationObserver(records => {
+                    if (this.homeScanFrame) return;
+                    if (!view?.isConnected) {
+                        view = document.querySelector(homeViewSelector);
+                        if (!view && !this.hiddenHomeChips?.size) return;
+                    } else if (!records.some(record=>view.contains(record.target))) return;
+                    this.homeScanFrame = requestAnimationFrame(() => {
+                        this.homeScanFrame = 0;
+                        this.scanHomeShelves();
+                    });
+                });
+                this.homeObserver.observe(document.body, {
+                    childList:true, subtree:true, characterData:true, attributes:true,
+                    attributeFilter:['aria-label','aria-selected','aria-checked','aria-pressed','href','data-testid']
+                });
+            }
+            this.scanHomeShelves();
         },
         buildUI() {
             originalBuildUI.call(this);
             const section=document.createElement('div');section.id='cbp-studio';
             section.innerHTML=`<details><summary>Конструктор интерфейса</summary>
                 ${this.toggle('hidePodcasts','Скрыть подкасты и аудиокниги')}${this.toggle('hideRecommendations','Скрыть рекомендации на главной')}
-                ${this.toggle('hideSidebar','Скрыть правую панель')}${this.toggle('hideStore','Скрыть магазин и Premium')}
-                <button data-studio="reset-interface">Вернуть стандартный интерфейс</button></details>
-                <details><summary>Элементы и плеер</summary>
-                ${this.slider('Скругление обложек','coverRadius',0,40,1,'px')}${this.slider('Размер обложек в карточках и плеере','coverScale',70,130,1,'%')}
-                ${this.slider('Высота строк треков','rowHeight',40,88,1,'px')}${this.slider('Размер текста','fontSize',12,20,1,'px')}
-                </details>`;
+                ${this.toggle('hideStore','Скрыть магазин и Premium')}
+                <button data-studio="reset-interface">Вернуть стандартный интерфейс</button></details>`;
             this.menu.querySelector('footer').before(section);
             const edit=document.createElement('button');edit.dataset.studio='edit-background';edit.textContent='Настроить фон на экране';this.menu.querySelector('.cbp-upload').before(edit);
             this.menu.addEventListener('click',e=>{const action=e.target.closest('[data-studio]')?.dataset.studio;
@@ -68,26 +84,18 @@
             await originalInit.call(this);
         },
         async render() {
-            await originalRender.call(this);if(!this.studioStyle)return;
-            this.renderStudio();
+            if(this.studioStyle) this.renderStudio();
+            await originalRender.call(this);
         },
         renderStudio() {
             const s=this.settings;
             const styleKey=JSON.stringify(Object.keys(STUDIO_DEFAULTS).map(k=>s[k]));
             if(styleKey===this.studioKey)return;this.studioKey=styleKey;
             const css=[];
-            const homeKey=s.hidePodcasts+':'+s.hideRecommendations;if(homeKey!==this.homeVisibilityKey){this.homeVisibilityKey=homeKey;this.scanHomeShelves();}css.push('#main :is([data-cbp-hide-section],[data-cbp-hide-chip]){display:none!important}');
+            const homeKey=s.hidePodcasts+':'+s.hideRecommendations;if(homeKey!==this.homeVisibilityKey){this.homeVisibilityKey=homeKey;this.watchHome();}css.push('#main :is([data-cbp-hide-section],[data-cbp-hide-chip]){display:none!important}');
             if(s.hidePodcasts)css.push('[data-testid="home-page"] :is(.Shelf,section):has(a[href^="/show/"],a[href^="/episode/"],a[href^="/audiobook/"],a[href^="/book/"],a[href^="/chapter/"]){display:none!important}');
             if(s.hideRecommendations)css.push('[data-testid="home-page"] :is([data-testid="recommendation-section"],[data-testid="recommended-section"],section[data-uri*="recommendation"],.Shelf:has(a[href^="/genre/recommended"])) {display:none!important}');
             if(s.hideStore)css.push('#main :is(a[href^="/store"],a[href*="spotify.com/premium"],[data-testid="upgrade-button"],[data-testid="premium-upsell-link"],[aria-label="Маркетплейс"],[aria-label="Marketplace"],[title="Marketplace"],[title="Маркетплейс"]){display:none!important}');
-            if(s.hideSidebar){
-                css.push('#main :is(.Root__right-sidebar,.s8fIIxwITjOk1aFOxhPv,[data-testid="right-sidebar"],#Desktop_PanelContainer_Id){display:none!important}#main{--right-sidebar-width:0!important}#main .R1kU6b2KxZc8FWfbYf3m{grid-area:main-view/main-view/main-view/right-sidebar!important}');
-            }
-            css.push(`#main :is(.main-card-imageContainer,.main-card-imageContainer img,[data-testid="card-image"]){border-radius:${s.coverRadius}px!important}
-                #main :is(.main-gridContainer-gridContainer,[data-testid="card-grid"]){grid-template-columns:repeat(auto-fill,minmax(min(100%,${Math.round(160*s.coverScale/100)}px),1fr))!important}
-                #main :is(.main-trackList-trackListRow,[data-testid="tracklist-row"]){min-height:${s.rowHeight}px!important;height:${s.rowHeight}px!important}
-                #main :is(.main-trackList-rowTitle,.main-trackList-rowSubTitle){font-size:${s.fontSize}px!important}
-                #main :is(.main-nowPlayingWidget-coverArt,.main-nowPlayingWidget-coverArt img){width:${Math.round(56*s.coverScale/100)}px!important;height:${Math.round(56*s.coverScale/100)}px!important;border-radius:${s.coverRadius}px!important}`);
             this.studioStyle.textContent=STUDIO_CSS+css.join('\n');
         },
         openBackgroundEditor() {

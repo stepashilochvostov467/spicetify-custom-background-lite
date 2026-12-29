@@ -55,11 +55,10 @@
             this.stageHeartbeat = () => {
                 if (document.hidden || !this.settings || this.trackTimer) return;
                 const s = this.settings;
-                if (s.lyricsOpen && !panel.hidden) {
-                    this.syncNativeSidebar();
-                    panel.classList.toggle('karaoke', s.karaoke);
-                }
-                if (this.hasNativeClip()) {
+                const replace = s.lyricsOpen && !panel.hidden && s.replaceSidebar;
+                const nativeClip = Boolean((replace || this.nextLyrics || this.wallNext) && this.hasNativeClip());
+                if (replace) this.syncNativeSidebar(nativeClip);
+                if (nativeClip) {
                     this.clearWallpaperQueue();
                     if (this.nextLyrics) this.dropNextLyrics();
                 }
@@ -69,17 +68,19 @@
                     if (s.canvasWallpaper && s.warmNext) this.warmWallpaperQueue();
                 }
             };
-            const heartbeat = () => {
+            document.addEventListener('visibilitychange', () => this.syncStageHeartbeat());
+        },
+        syncStageHeartbeat() {
+            const active = !document.hidden && this.settings &&
+                (this.settings.lyricsOpen || this.usesGlobalArt());
+            if (!active) {
                 clearInterval(this.stageInterval);
-                if (document.hidden) {
-                    this.clearWallpaperQueue();
-                    return;
-                }
-                this.stageHeartbeat();
-                this.stageInterval = setInterval(this.stageHeartbeat,750);
-            };
-            document.addEventListener('visibilitychange',heartbeat);
-            heartbeat();
+                this.stageInterval = null;
+                if (document.hidden) this.clearWallpaperQueue();
+                return;
+            }
+            this.stageHeartbeat();
+            this.stageInterval ??= setInterval(this.stageHeartbeat, 750);
         },
         recordClipEvent(type) {
             const mode = this.hasNativeClip() ? 'видео' : 'нет сигнала видео';
@@ -160,9 +161,9 @@
             return [...document.querySelectorAll(scope)].some(button =>
                 labels.includes(button.getAttribute('aria-label')) || labels.includes(button.textContent.trim()));
         },
-        syncNativeSidebar() {
+        syncNativeSidebar(nativeClip) {
             const replace = !this.trackTimer && this.settings.lyricsOpen && this.settings.replaceSidebar;
-            const video = replace && this.hasNativeClip();
+            const video = replace && (nativeClip ?? this.hasNativeClip());
             document.body.classList.toggle('cbp-replace', Boolean(replace && !video));
         },
         renderStage() {
@@ -187,7 +188,7 @@
             if (!s.lyricsOpen && !this.usesGlobalArt() && this.panelArtworkKey) {
                 this.clearLyricsArtwork(); this.panelArtworkKey = null;
             }
-            this.stageHeartbeat();
+            this.syncStageHeartbeat();
             this.applyLyricsPalette();
             this.syncWall();
         },
@@ -208,8 +209,11 @@
             const end = line ? (validEnd ? line.end : Math.min(next?.start ?? Infinity,
                 line.start + Math.max(2200,Math.min(9000, line.text.length*140)))) : 0;
             const gap = next?.start != null && next.start-end >= 4500 && ms>=end && ms<next.start;
-            this.gapLabel.hidden = !gap;
-            if (gap) this.gapLabel.textContent = '♫  '+(index<0?'Вступление':'Проигрыш')+' · '+Math.ceil((next.start-ms)/1000)+' с';
+            if (this.gapLabel.hidden === gap) this.gapLabel.hidden = !gap;
+            if (gap) {
+                const text = '♫  '+(index<0?'Вступление':'Проигрыш')+' · '+Math.ceil((next.start-ms)/1000)+' с';
+                if (this.gapLabel.textContent !== text) this.gapLabel.textContent = text;
+            }
             if (!line) return;
             const original = this.lyricRows[index].querySelector('.cbp-original');
             if (!this.settings.karaoke) {

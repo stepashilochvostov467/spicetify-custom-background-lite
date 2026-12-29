@@ -260,7 +260,10 @@
 
         },
         glassCSS(s) {
-            const panel = (selectors, dim, blur) => `${selectors}{background:rgba(10,12,18,${dim})!important;backdrop-filter:blur(${blur}px)!important;-webkit-backdrop-filter:blur(${blur}px)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)!important;}`;
+            const panel = (selectors, dim, blur) => {
+                const backdrop = blur ? `blur(${blur}px)` : 'none';
+                return `${selectors}{background:rgba(10,12,18,${dim})!important;backdrop-filter:${backdrop}!important;-webkit-backdrop-filter:${backdrop}!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)!important;}`;
+            };
             return panel(".Root__nav-bar,.yQCyOSVcMCen_NJKPHB6,.Root__main-view,.R1kU6b2KxZc8FWfbYf3m", s.centerDim, s.centerBlur)
                 + panel(".Root__now-playing-bar,.XvuTwlgQRqJ5NnVLN9ZH", s.playerDim, s.playerBlur)
                 + `[data-testid="now-playing-bar"],.main-nowPlayingBar-container,.main-nowPlayingBar-nowPlayingBar{background:transparent!important;}`;

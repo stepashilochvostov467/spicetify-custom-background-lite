@@ -455,6 +455,26 @@ fs.mkdirSync('test-results', {recursive:true});
     await page.evaluate(()=>Spicetify.Player.data.item.uri='spotify:track:Timed');
     await page.locator('.cbp-timing').filter({hasText:'Spicy Lyrics'}).waitFor();
     assert.equal(await page.evaluate(()=>spotifyFetches),2);
+    assert.equal(await page.evaluate(() => {
+        for (const ranges of [
+            [[0, 100], [100, 200], [350, 600], [900, 1100]],
+            [[0, 600], [100, 200], [350, 600], [900, 900]]
+        ]) {
+            const row = document.createElement('span');
+            for (const [begin, finish] of ranges) {
+                const syllable = Object.assign(document.createElement('span'), {begin, finish});
+                row.append(syllable);
+            }
+            for (const ms of [330, 1000, 1500, 475, 0, 900, 901, 150]) {
+                CBP.app.paintBeats(row, ms);
+                const fills = Array.from(row.children, el => el.fill);
+                const expected = ranges.map(([begin, finish]) =>
+                    Math.min(1, Math.max(0, (ms - begin) / Math.max(1, finish - begin))) * 100);
+                if (!fills.every((fill, i) => fill === expected[i])) return false;
+            }
+        }
+        return true;
+    }), true, 'Syllable fill matches full traversal after forward and backward seeks');
     console.log('Spicy Lyrics syllables, late cache, track isolation and line-only fallback passed');
     console.log('Karaoke, countdown, Russian lyrics, sidebar, fullscreen, queue Canvas, theme and cache passed');
     console.log('Romanization, translation-only, lyric timing, visual effects and visibility passed');

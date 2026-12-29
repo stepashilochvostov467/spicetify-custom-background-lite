@@ -74,6 +74,16 @@
         }));
     }
 
+    const beatTimelines = new WeakMap();
+
+    function paintSyllable(el, ms) {
+        const fill = clamp((ms - el.begin) / Math.max(1, el.finish - el.begin), 0, 1) * 100;
+        if (fill === el.fill) return;
+        el.fill = fill;
+        el.style.setProperty('--sung', fill + '%');
+        el.style.setProperty('--syllable-lift', (fill * .0011) + 'em');
+    }
+
     Object.assign(APP,{
         async spicyLyrics(uri, signal) {
             if (!window.caches || signal.aborted) return null;
@@ -107,13 +117,32 @@
             signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
         },
         paintBeats(original,ms) {
-            for (const el of original.children) {
-                const fill=clamp((ms-el.begin)/Math.max(1,el.finish-el.begin),0,1)*100;
-                if (fill === el.fill) continue;
-                el.fill = fill;
-                el.style.setProperty('--sung', fill + '%');
-                el.style.setProperty('--syllable-lift', (fill * .0011) + 'em');
+            const first = original.firstElementChild;
+            if (!first) return;
+            const count = original.childElementCount;
+            let timeline = beatTimelines.get(first);
+            if (!timeline || timeline.parts.length !== count) {
+                const parts = Array.from(original.children);
+                const ends = parts.map(el => Math.max(el.begin + 1, el.finish));
+                const disjoint = parts.every((el, i) => !i || ends[i - 1] <= el.begin);
+                timeline = { parts, ends, disjoint, position: 0 };
+                beatTimelines.set(first, timeline);
+                for (const el of parts) paintSyllable(el, ms);
             }
+            if (!timeline.disjoint) {
+                for (const el of timeline.parts) paintSyllable(el, ms);
+                return;
+            }
+            let lo = 0, hi = count;
+            while (lo < hi) {
+                const middle = (lo + hi) >>> 1;
+                if (timeline.ends[middle] <= ms) lo = middle + 1;
+                else hi = middle;
+            }
+            // Only the current syllable and those crossed since the previous frame can change.
+            const last = Math.min(count - 1, Math.max(lo, timeline.position));
+            for (let i = Math.min(lo, timeline.position); i <= last; i++) paintSyllable(timeline.parts[i], ms);
+            timeline.position = lo;
         },
         animateBeats(original) {
             if (this.beatFrame || this.panelPaused() || !original.childElementCount) return;

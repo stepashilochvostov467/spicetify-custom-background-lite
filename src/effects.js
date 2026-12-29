@@ -106,7 +106,7 @@
                 if(oldURL)URL.revokeObjectURL(oldURL);
             }
             const styleKey=[this.imageToken,s.y,s.blur].join(':');
-            if(this.media&&styleKey!==this.backgroundStyleKey){this.backgroundStyleKey=styleKey;this.media.style.objectPosition="50% "+s.y+"%";this.media.style.filter=`blur(${s.blur}px)`;}
+            if(this.media&&styleKey!==this.backgroundStyleKey){this.backgroundStyleKey=styleKey;this.media.style.objectPosition="50% "+s.y+"%";this.media.style.filter=s.blur?`blur(${s.blur}px)`:"none";}
             this.syncBackgroundPlayback();
 
             const display=this.image?'block':'none';if(this.bg.style.display!==display)this.bg.style.display=display;

@@ -62,8 +62,8 @@
             if (this.trackTimer) return;
             const uri = item?.uri ?? '';
             const preference = this.settings.lyricsMediaPriority;
-            const wantsVideo = !this.hasNativeClip() &&
-                (this.settings.canvasWallpaper || (this.settings.lyricsOpen && preference !== 'cover'));
+            const wantsVideo = (this.settings.canvasWallpaper || (this.settings.lyricsOpen && preference !== 'cover')) &&
+                !this.hasNativeClip();
             const key = uri + ':' + preference + ':' + wantsVideo;
             this.lyricsPanel.classList.toggle('cover-only',preference==='cover');
             if (!force && key === this.panelArtworkKey) return;

@@ -11,9 +11,14 @@
                 this.wall.hidden = !active;
                 this.syncBackgroundPlayback();
             }
-            const css = active && !this.image ? baseStyles(Math.max(.45,s.dim),s.cards)+this.glassCSS(s) : '';
-            if(this.wallCSS.textContent!==css) this.wallCSS.textContent=css;
-            this.wall.style.filter='blur('+s.blur+'px) brightness('+(1-Math.max(.25,s.dim))+')';
+            const styleKey = active && !this.image
+                ? [s.dim, s.cards, s.centerDim, s.centerBlur, s.playerDim, s.playerBlur].join(':') : '';
+            if (this.wallStyleKey !== styleKey) {
+                this.wallStyleKey = styleKey;
+                this.wallCSS.textContent = styleKey ? baseStyles(Math.max(.45, s.dim), s.cards) + this.glassCSS(s) : '';
+            }
+            if (active) this.wall.style.filter = (s.blur ? 'blur(' + s.blur + 'px) ' : '') +
+                'brightness(' + (1 - Math.max(.25, s.dim)) + ')';
             if (this.wallVideo === video) return;
             this.detachWall?.();
             this.wallVideo = video;
@@ -64,10 +69,12 @@
         },
         async warmWallpaperQueue() {
             const generation = this.trackGeneration;
-            if (this.trackTimer || this.hasNativeClip() || this.wallChecking || Date.now() < this.wallCheckAt) return;
+            const now = Date.now();
+            if (this.trackTimer || this.wallChecking || now < this.wallCheckAt) return;
+            this.wallCheckAt = now + 2000;
+            if (this.hasNativeClip()) return;
             const currentUri = this.panelItem()?.uri;
             this.wallChecking = true;
-            this.wallCheckAt = Date.now()+2000;
             try {
                 const queue = await Spicetify.Platform?.PlayerAPI?.getQueue?.();
                 if (document.hidden || this.settings.lyricsOpen || !this.settings.canvasWallpaper ||

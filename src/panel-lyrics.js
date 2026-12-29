@@ -223,11 +223,13 @@
             this.queueCheckAt = 0;
         },
         async prepareNextLyrics() {
-            if (this.trackTimer || this.hasNativeClip() || document.hidden || !this.settings.lyricsOpen || !this.panelLyricKey || this.checkingQueue
-                || Date.now() < this.queueCheckAt) return;
+            const now = Date.now();
+            if (this.trackTimer || document.hidden || !this.settings.lyricsOpen || !this.panelLyricKey || this.checkingQueue
+                || now < this.queueCheckAt) return;
+            this.queueCheckAt = now + 1500;
+            if (this.hasNativeClip()) return;
             this.checkingQueue = true;
             const current = this.panelLyricAbort.signal;
-            this.queueCheckAt = Date.now() + 1500;
             try {
                 const queue = await Spicetify.Platform?.PlayerAPI?.getQueue?.();
                 if (current.aborted || document.hidden || this.hasNativeClip()) return;

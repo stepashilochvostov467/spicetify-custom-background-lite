@@ -9,7 +9,7 @@
         blur: 0, dim: 0.45, cards: 0.4,
         centerBlur: 0, centerDim: 0,
         playerBlur: 16, playerDim: 0.6,
-        y: 50, backgroundAutoload: false,
+        y: 50, backgroundAutoload: false, pauseWallpaper: true,
         readable: false, accent: false, custom: false, color: "#ffffff",
         colorMode: "standard"
     });
@@ -27,7 +27,7 @@
         for (const [key, [lo, hi]] of Object.entries(LIMITS)) {
             if (typeof value[key] === "number" && Number.isFinite(value[key])) s[key] = clamp(value[key], lo, hi);
         }
-        for (const key of ["readable", "accent", "custom", "backgroundAutoload"]) if (typeof value[key] === "boolean") s[key] = value[key];
+        for (const key of ["readable", "accent", "custom", "backgroundAutoload", "pauseWallpaper"]) if (typeof value[key] === "boolean") s[key] = value[key];
         for(const [key, fallback] of Object.entries(DEFAULT_EXTRA)) {
             if(typeof fallback==='boolean' && typeof value[key]==='boolean')s[key]=value[key];
         }
@@ -299,6 +299,7 @@
                     ${this.toggle("canvasWallpaper", "Canvas на фоне всего Spotify")}
                     ${this.toggle("trackTheme", "Цвет интерфейса под трек")}
                     ${this.toggle("backgroundAutoload", "Загружать статичную картинку при запуске Spotify")}
+                    ${this.toggle("pauseWallpaper", "Останавливать видеофон на паузе")}
                     <button type="button" data-action="toggle-background"></button>
                     <label class="cbp-upload">Выбрать картинку, GIF или видео<input id="cbp-image-upload" type="file" accept="image/*,video/*,.mp4,.m4v,.mov,.webm,.mkv,.avi,.ogv,.ogg,.mpg,.mpeg,.ts,.wmv,.3gp,.flv"></label>
                     <p class="cbp-hint">Файл хранится локально. Для изображений действует лимит 30 МБ.</p>

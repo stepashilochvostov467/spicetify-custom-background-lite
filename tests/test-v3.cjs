@@ -43,7 +43,7 @@ fs.mkdirSync('test-results', {recursive:true});
             panelHidden:document.querySelector('#cbp-lyrics').hidden,
             playerSubscriptions:Object.keys(playerEvents)
         };
-    }),{handled:[false],panelHidden:true,playerSubscriptions:['songchange']});
+    }),{handled:[false],panelHidden:true,playerSubscriptions:['songchange','onplaypause']});
     await page.evaluate(() => {
         const player = Spicetify.Player;
         player.data.item.uri = 'spotify:track:Example123';
@@ -173,6 +173,28 @@ fs.mkdirSync('test-results', {recursive:true});
         await a.importAppearance({format:'custom-background-preset',version:1,name:'Video',settings:{motion:true,colorMode:'auto'},image:video});ok(a.image===video,'video preset import validated');
         for(let i=0;i<80&&!a.sample;i++)await new Promise(resolve=>setTimeout(resolve,25));
         ok(a.sample?.text===a.effectColor&&a.effectColor!=='#f7f8fc','automatic color samples the video wallpaper once it decodes');
+        const wallpaper = a.media;
+        ok(wallpaper.paused && wallpaper.readyState >= 2, 'paused wallpaper holds a decoded frame');
+        const setPlaying = playing => {
+            Spicetify.Player.isPlaying = () => playing;
+            playerEvents.onplaypause();
+        };
+        setPlaying(true);
+        setPlaying(false);
+        setPlaying(true);
+        await new Promise(resolve => setTimeout(resolve, 150));
+        ok(!wallpaper.paused && wallpaper.currentTime > 0, 'rapid resume continues local wallpaper');
+        setPlaying(false);
+        const position = wallpaper.currentTime;
+        await new Promise(resolve => setTimeout(resolve, 120));
+        ok(wallpaper.paused && wallpaper.currentTime === position, 'pause keeps wallpaper frame in place');
+        const option = a.menu.querySelector('[data-setting="pauseWallpaper"]');
+        option.click();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        ok(!wallpaper.paused && a.settings.pauseWallpaper === false, 'wallpaper can keep playing independently');
+        option.click();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        ok(wallpaper.paused && wallpaper === a.media, 'pause setting reuses the loaded video');
 
 
         return checks;
@@ -513,3 +535,4 @@ fs.mkdirSync('test-results', {recursive:true});
     console.log('Saved home filters on late mount, remount and reset, native cover sizing passed');
     assert.deepEqual(errors,[]);console.log(result.join('\n'));await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
+

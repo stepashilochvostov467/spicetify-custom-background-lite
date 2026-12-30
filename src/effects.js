@@ -75,7 +75,10 @@
         initEffects() {
             this.bg.style.cssText='position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;background:#121212';
             this.reduced=matchMedia('(prefers-reduced-motion: reduce)');
-            document.addEventListener('visibilitychange',()=>{if(document.hidden)this.media?.pause?.();else this.renderBackground();});
+            const sync = () => this.syncBackgroundPlayback();
+            document.addEventListener('visibilitychange', sync);
+            this.reduced.addEventListener('change', sync);
+            Spicetify.Player?.addEventListener?.('onplaypause', sync);
         },
         renderBackground() {
             const s=this.settings;
@@ -89,12 +92,19 @@
                     media.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
                     if(video){
                         media.muted=true;media.loop=true;media.playsInline=true;
+                        media.preload='auto';
                         media.addEventListener('loadeddata',()=>{
                             if(this.media===media&&this.settings.readable)void this.render();
                         },{once:true});
                     }
                     media.src=this.backgroundObjectURL||this.image;this.bg.append(media);this.media=media;
-                    old?.pause?.();old?.remove();
+                    if (old) {
+                        old.onerror = null;
+                        old.pause?.();
+                        old.removeAttribute('src');
+                        old.load?.();
+                        old.remove();
+                    }
                     for(const el of [...this.bg.children])if(el!==media){el.pause?.();el.remove();}
                     media.onerror=()=>this.notify('Фон не удалось воспроизвести. Выбери другой файл.',true);
                 } else {
@@ -114,8 +124,13 @@
         syncBackgroundPlayback() {
             const media=this.media;
             if(media?.tagName!=='VIDEO')return;
-            media.muted=true;
-            if(document.hidden||this.wallActive||this.reduced.matches){if(!media.paused)media.pause();return;}
+            if (document.hidden || this.wallActive || this.reduced.matches ||
+                (this.settings.pauseWallpaper && this.panelPaused())) {
+                // A quick resume may arrive before the previous play promise settles.
+                this.backgroundPlaybackVideo = null;
+                if (!media.paused) media.pause();
+                return;
+            }
             if(!media.paused||this.backgroundPlaybackVideo===media)return;
             this.backgroundPlaybackVideo=media;
             media.play().catch(()=>{}).finally(()=>{if(this.backgroundPlaybackVideo===media)this.backgroundPlaybackVideo=null;});
